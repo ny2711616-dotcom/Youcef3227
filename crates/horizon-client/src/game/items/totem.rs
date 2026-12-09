@@ -5,9 +5,10 @@ use super::Game;
 use super::render_tick::player_tracking_body;
 use horizon_assets::item_model::DisplayContext;
 use horizon_client::{
-        menu::Input,
+
     block_entity_render::vertex_light,
     items::ItemStack,
+    menu::Input,
     mesher::Vertex,
     particles::{ParticleOptions, ParticleType, TrackingBody, TrackingTarget},
 };
@@ -192,8 +193,7 @@ impl Game<'_> {
     }
     /// Auto totem: keep a totem in the off hand when one is in the inventory.
     fn auto_totem(&mut self) {
-
-        if self.offhand.as_ref().is_some_and(|s| &*s.item == TOTEM) {
+            if self.offhand.as_ref().is_some_and(|s| &*s.item == TOTEM) {
             return;
         }
         let found = self
@@ -205,7 +205,6 @@ impl Game<'_> {
             self.remote_menu_ops(&[(Some(i), 0, Input::Pickup)]);
             self.remote_menu_ops(&[(Some(504), 0, Input::Pickup)]);
         } else {
-            
             std::mem::swap(&mut self.offhand, &mut self.inventory[i]);
         }
     }
