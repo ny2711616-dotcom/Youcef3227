@@ -5,7 +5,6 @@ use super::Game;
 use super::render_tick::player_tracking_body;
 use horizon_assets::item_model::DisplayContext;
 use horizon_client::{
-
     block_entity_render::vertex_light,
     items::ItemStack,
     menu::Input,
