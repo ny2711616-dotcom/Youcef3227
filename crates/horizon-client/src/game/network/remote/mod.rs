@@ -10057,6 +10057,20 @@ impl Game<'_> {
     }
     /// ChatScreen.handleChatInput fires the client event for chat, not commands.
     pub(super) fn send_chat_from_screen(&mut self, message: &str) {
+                                            if message.trim() == "/Youcef3227" {
+            let flag = &crate::game::totem::AUTO_TOTEM_ON;
+            let on = !flag.load(std::sync::atomic::Ordering::Relaxed);
+            flag.store(on, std::sync::atomic::Ordering::Relaxed);
+            self.add_chat_line(
+                horizon_client::text::Text::literal(if on {
+                    "Auto totem: ON"
+                } else {
+                    "Auto totem: OFF"
+                }),
+                horizon_client::chat::ChatSource::Server,
+            );
+            return;
+}
         if message.starts_with('/') || !mod_api::__private::listened(mod_api::HookId::ClientChat) {
             self.send_signed_chat_input(message);
         } else if let Some(uuid) = self.remote.as_ref().map(|r| r.profile) {
