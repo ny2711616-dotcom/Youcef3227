@@ -2,7 +2,7 @@
 //! item carrying the `death_protection` component, whatever item it is, and
 //! entity event 35 on the client).
 use super::Game;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use super::render_tick::player_tracking_body;
 use horizon_assets::item_model::DisplayContext;
 use horizon_client::{
@@ -15,6 +15,9 @@ use horizon_client::{
 
 const TOTEM: &str = "minecraft:totem_of_undying";
 static TOTEM_REFILL: AtomicBool = AtomicBool::new(false);
+static TOTEM_TRIES: AtomicU32 = AtomicU32::new(0);
+static TOTEM_WAIT: AtomicU32 = AtomicU32::new(0);
+pub(super) static AUTO_TOTEM_ON: AtomicBool = AtomicBool::new(true);
 
 /// `EntityEvent.TOTEM_OF_UNDYING`.
 pub(super) const TOTEM_EVENT: i8 = 35;
@@ -143,6 +146,8 @@ impl Game<'_> {
     pub(super) fn remote_totem(&mut self, id: i32) {
         if let Some((target, bounds)) = self.remote_tracking_body(id) {
             if target == TrackingTarget::LocalPlayer {
+                                TOTEM_TRIES.store(0, Ordering::Relaxed);
+                TOTEM_WAIT.store(1, Ordering::Relaxed);
                 TOTEM_REFILL.store(true, Ordering::Relaxed);
             }
             self.totem_event(
@@ -195,31 +200,57 @@ impl Game<'_> {
             self.item_activation.tick();
         }
     }
-        /// Auto totem: keep a totem in the off hand when one is in the inventory.
+    /// Auto totem: keep a totem in the off hand when one is in the inventory.
+    /// Switched on and off by `.totem` in chat. On a server it runs only after
+    /// our own totem popped, and tries again until the off hand holds a totem.
     fn auto_totem(&mut self) {
-        // On a server: only after our own totem popped.
-        if self.remote.is_some() && !TOTEM_REFILL.load(Ordering::Relaxed) {
+        if !AUTO_TOTEM_ON.load(Ordering::Relaxed) {
             return;
         }
-        if self.offhand.as_ref().is_some_and(|s| &*s.item == TOTEM) {
+        let is_totem = |s: &ItemStack| &*s.item == TOTEM;
+        if self.remote.is_none() {
+            if self.offhand.as_ref().is_some_and(is_totem) {
+                return;
+            }
+            let found = self
+                .inventory
+                .iter()
+                .position(|c| c.as_ref().is_some_and(is_totem));
+            if let Some(i) = found {
+                std::mem::swap(&mut self.offhand, &mut self.inventory[i]);
+            }
             return;
         }
+        if !TOTEM_REFILL.load(Ordering::Relaxed) {
+            return;
+        }
+        let wait = TOTEM_WAIT.load(Ordering::Relaxed);
+        if wait > 0 {
+            TOTEM_WAIT.store(wait - 1, Ordering::Relaxed);
+            return;
+        }
+        let tries = TOTEM_TRIES.load(Ordering::Relaxed);
+        let done = self.offhand.as_ref().is_some_and(is_totem) || tries >= 6;
         let found = self
             .inventory
             .iter()
-            .position(|c| c.as_ref().is_some_and(|s| &*s.item == TOTEM));
-        let Some(i) = found else {
+            .position(|c| c.as_ref().is_some_and(is_totem));
+        let (true, Some(i)) = (!done, found) else {
             TOTEM_REFILL.store(false, Ordering::Relaxed);
+            TOTEM_TRIES.store(0, Ordering::Relaxed);
             return;
         };
-        if self.remote.is_some() {
-            TOTEM_REFILL.store(false, Ordering::Relaxed);
-            self.remote_menu_ops(&[(Some(i), 0, Input::Pickup)]);
-            self.remote_menu_ops(&[(Some(504), 0, Input::Pickup)]);
-        } else {
-            std::mem::swap(&mut self.offhand, &mut self.inventory[i]);
+        let carrying = self.carried.as_ref().is_some_and(is_totem);
+        if self.carried.is_some() && !carrying {
+            return;
         }
-}
+        TOTEM_TRIES.store(tries + 1, Ordering::Relaxed);
+        TOTEM_WAIT.store(4, Ordering::Relaxed);
+        if !carrying {
+            self.remote_menu_ops(&[(Some(i), 0, Input::Pickup)]);
+        }
+        self.remote_menu_ops(&[(Some(504), 0, Input::Pickup)]);
+            }
     /// `ScreenEffectRenderer.renderItemActivationAnimation`, for the hand
     /// pass: the item in view space with the hand's projection but none of
     /// the camera's turn or bob (a fresh `PoseStack`), so those are undone
