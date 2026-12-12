@@ -24,6 +24,8 @@ use horizon_core::{
 
 /// The key of this window's own player in `Game::kinetic_feedback`.
 pub(super) const OWN: i32 = i32::MIN;
+pub(super) static SPEAR_NO_DELAY: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 
 /// What a stab reaches along the view: a mob (its index in `mobs`) or
 /// another player (its index in `stab_players`).
