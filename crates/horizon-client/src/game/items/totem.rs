@@ -2,6 +2,7 @@
 //! item carrying the `death_protection` component, whatever item it is, and
 //! entity event 35 on the client).
 use super::Game;
+use std::sync::atomic::{AtomicBool, Ordering};
 use super::render_tick::player_tracking_body;
 use horizon_assets::item_model::DisplayContext;
 use horizon_client::{
@@ -13,6 +14,7 @@ use horizon_client::{
 };
 
 const TOTEM: &str = "minecraft:totem_of_undying";
+static TOTEM_REFILL: AtomicBool = AtomicBool::new(false);
 
 /// `EntityEvent.TOTEM_OF_UNDYING`.
 pub(super) const TOTEM_EVENT: i8 = 35;
@@ -140,6 +142,9 @@ impl Game<'_> {
     /// entity it draws.
     pub(super) fn remote_totem(&mut self, id: i32) {
         if let Some((target, bounds)) = self.remote_tracking_body(id) {
+            if target == TrackingTarget::LocalPlayer {
+                TOTEM_REFILL.store(true, Ordering::Relaxed);
+            }
             self.totem_event(
                 target,
                 Body {
@@ -190,23 +195,31 @@ impl Game<'_> {
             self.item_activation.tick();
         }
     }
-    /// Auto totem: keep a totem in the off hand when one is in the inventory.
+        /// Auto totem: keep a totem in the off hand when one is in the inventory.
     fn auto_totem(&mut self) {
-            if self.offhand.as_ref().is_some_and(|s| &*s.item == TOTEM) {
+        // On a server: only after our own totem popped.
+        if self.remote.is_some() && !TOTEM_REFILL.load(Ordering::Relaxed) {
+            return;
+        }
+        if self.offhand.as_ref().is_some_and(|s| &*s.item == TOTEM) {
             return;
         }
         let found = self
             .inventory
             .iter()
             .position(|c| c.as_ref().is_some_and(|s| &*s.item == TOTEM));
-        let Some(i) = found else { return };
+        let Some(i) = found else {
+            TOTEM_REFILL.store(false, Ordering::Relaxed);
+            return;
+        };
         if self.remote.is_some() {
+            TOTEM_REFILL.store(false, Ordering::Relaxed);
             self.remote_menu_ops(&[(Some(i), 0, Input::Pickup)]);
             self.remote_menu_ops(&[(Some(504), 0, Input::Pickup)]);
         } else {
             std::mem::swap(&mut self.offhand, &mut self.inventory[i]);
         }
-    }
+}
     /// `ScreenEffectRenderer.renderItemActivationAnimation`, for the hand
     /// pass: the item in view space with the hand's projection but none of
     /// the camera's turn or bob (a fresh `PoseStack`), so those are undone
