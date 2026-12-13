@@ -64,16 +64,9 @@ impl Game<'_> {
         let spear = self
             .held()
             .and_then(|s| horizon_client::spear::Kinetic::of(&s.item));
-                let spear = self
-            .held()
-            .and_then(|s| horizon_client::spear::Kinetic::of(&s.item));
-        if spear.is_some()
-            && !crate::game::spear::SPEAR_NO_DELAY.load(std::sync::atomic::Ordering::Relaxed)
-            && self.cannot_attack_with_item(self.hand_strength.ticker, 0)
-        {
+        if spear.is_some() && self.cannot_attack_with_item(self.hand_strength.ticker, 0) {
             return false;
         }
-        // InputEvent.InteractionKeyMappingTriggered, after the checks that stop
         // InputEvent.InteractionKeyMappingTriggered, after the checks that stop
         // an attack: a cancel ends it there, swinging unless the mod said not to.
         if let Some(swing) = self
@@ -109,6 +102,16 @@ impl Game<'_> {
                 direction: 0,
                 sequence: 0,
             }));
+                        if crate::game::spear::SPEAR_TRIPLE.load(std::sync::atomic::Ordering::Relaxed) {
+                for _ in 0..2 {
+                    self.send(S::PlayerAction(play::PlayerAction {
+                        action: 8,
+                        pos: [0; 3],
+                        direction: 0,
+                        sequence: 0,
+                    }));
+                }
+            }
             self.hand_strength.reset_attack();
             self.swing_hand(Hand::Main, kinetic.attack_animation());
             self.play_at_feet(kinetic.attack_sound);
