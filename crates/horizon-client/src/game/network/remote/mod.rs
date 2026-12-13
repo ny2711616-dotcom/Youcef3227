@@ -10058,14 +10058,14 @@ impl Game<'_> {
     /// ChatScreen.handleChatInput fires the client event for chat, not commands.
     pub(super) fn send_chat_from_screen(&mut self, message: &str) {
         if message.trim() == "/Spear3227" {
-            let flag = &crate::game::spear::SPEAR_NO_DELAY;
+            let flag = &crate::game::spear::SPEAR_TRIPLE;
             let on = !flag.load(std::sync::atomic::Ordering::Relaxed);
             flag.store(on, std::sync::atomic::Ordering::Relaxed);
             self.add_chat_line(
                 horizon_client::text::Text::literal(if on {
-                    "Spear delay: REMOVED"
+                "Spear x3: ON"
                 } else {
-                    "Spear delay: normal"
+                "Spear x3: OFF"
                 }),
                 horizon_client::chat::ChatSource::Server,
             );
