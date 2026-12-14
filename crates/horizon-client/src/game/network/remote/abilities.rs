@@ -41,6 +41,66 @@ impl Game<'_> {
             }
         }
     }
+        pub(super) fn scaffold_mod(&self, flip: bool) -> bool {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        static ON: AtomicBool = AtomicBool::new(false);
+        if flip {
+            !ON.fetch_xor(true, Ordering::Relaxed)
+        } else {
+            ON.load(Ordering::Relaxed)
+        }
+    }
+    pub(super) fn scaffold_tick(&mut self) {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static TICKS: AtomicU32 = AtomicU32::new(0);
+        if !self.scaffold_mod(false) {
+            return;
+        }
+        let Some(p) = self.player.as_ref() else {
+            return;
+        };
+        let (x, y, z) = (p.position.x, p.position.y, p.position.z);
+        let held = self.held().cloned();
+        let is_block = held
+            .as_ref()
+            .and_then(|h| self.items().get(&h.item))
+            .is_some_and(|i| i.block.is_some());
+        if !is_block {
+            return;
+        }
+        let (bx, by, bz) = (x.floor() as i32, (y - 1.0).floor() as i32, z.floor() as i32);
+        let air = |g: &Self, a: i32, b: i32, c: i32| g.res.facts().is_air(g.world.block(a, b, c));
+        if !air(self, bx, by, bz) {
+            return;
+        }
+        if TICKS.fetch_add(1, Ordering::Relaxed) % 2 != 0 {
+            return;
+        }
+        let options: [([i32; 3], i32, [f32; 3]); 5] = [
+            ([bx, by - 1, bz], 1, [0.5, 1.0, 0.5]),
+            ([bx - 1, by, bz], 5, [1.0, 0.5, 0.5]),
+            ([bx + 1, by, bz], 4, [0.0, 0.5, 0.5]),
+            ([bx, by, bz - 1], 3, [0.5, 0.5, 1.0]),
+            ([bx, by, bz + 1], 2, [0.5, 0.5, 0.0]),
+        ];
+        let Some((pos, face, cursor)) = options
+            .into_iter()
+            .find(|(n, _, _)| !air(self, n[0], n[1], n[2]))
+        else {
+            return;
+        };
+        let sequence = self.next_sequence();
+        self.send(S::UseItemOn(play::UseItemOn {
+            hand: hand_id(Hand::Main),
+            pos,
+            face,
+            cursor,
+            inside: false,
+            world_border: false,
+            sequence,
+        }));
+        self.remote_swing_packet();
+        }
 
     /// `Abilities.getWalkingSpeed()` of the local player: the server's, on a server.
     pub(in crate::game) fn remote_walking_speed(&self) -> f32 {
