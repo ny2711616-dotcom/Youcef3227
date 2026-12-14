@@ -504,7 +504,9 @@ impl Game<'_> {
             || self.riding.is_some()
             || p.fall_flying
             || p.fluids.was_touching_water
-            || !(self.creative || p.health.food.food >= 7)
+                        || !(self.creative
+                || p.health.food.food >= 7
+                || crate::game::spear::SPEAR_NO_HUNGER.load(std::sync::atomic::Ordering::Relaxed))
         {
             return;
         }
@@ -525,10 +527,13 @@ impl Game<'_> {
             }
             Some("minecraft:change_item_damage") => self.damage_held(amount() as u32),
             Some("minecraft:apply_exhaustion") => {
+                if crate::game::spear::SPEAR_NO_HUNGER.load(std::sync::atomic::Ordering::Relaxed) {
+                    return;
+                }
                 if let Some(p) = self.player.as_mut() {
                     p.cause_food_exhaustion(amount());
                 }
-            }
+            
             // The direction turned by the look (`Entity.getLookQuaternion`:
             // pitch about x, then yaw about y), scaled by coordinate_scale
             // and the magnitude, added to the velocity (the guest's client
