@@ -533,7 +533,7 @@ impl Game<'_> {
                 if let Some(p) = self.player.as_mut() {
                     p.cause_food_exhaustion(amount());
                 }
-            
+    }
             // The direction turned by the look (`Entity.getLookQuaternion`:
             // pitch about x, then yaw about y), scaled by coordinate_scale
             // and the magnitude, added to the velocity (the guest's client
@@ -1694,8 +1694,7 @@ fn soul_speed_tick(
     };
     (particle, pitch)
 }
-}
-#[cfg(test)]
+#[cfg(test)
 mod tests {
     use crate::game::damage_item_tests::{Rule, with_wear_part};
     use horizon_client::mobs::{Mob, finalize};
