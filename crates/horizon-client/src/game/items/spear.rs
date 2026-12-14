@@ -26,6 +26,8 @@ use horizon_core::{
 pub(super) const OWN: i32 = i32::MIN;
 pub(super) static SPEAR_TRIPLE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
+pub(super) static SPEAR_NO_HUNGER: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 
 /// What a stab reaches along the view: a mob (its index in `mobs`) or
 /// another player (its index in `stab_players`).
