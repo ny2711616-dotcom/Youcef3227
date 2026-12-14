@@ -1694,7 +1694,7 @@ fn soul_speed_tick(
     };
     (particle, pitch)
 }
-
+}
 #[cfg(test)]
 mod tests {
     use crate::game::damage_item_tests::{Rule, with_wear_part};
