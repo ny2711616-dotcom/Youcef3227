@@ -103,7 +103,7 @@ impl Game<'_> {
                 sequence: 0,
             }));
                         if crate::game::spear::SPEAR_TRIPLE.load(std::sync::atomic::Ordering::Relaxed) {
-                for _ in 0..11 {
+                for _ in 0..4 {
                     self.send(S::PlayerAction(play::PlayerAction {
                         action: 8,
                         pos: [0; 3],
