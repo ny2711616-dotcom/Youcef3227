@@ -41,6 +41,59 @@ impl Game<'_> {
             }
         }
     }
+        pub(super) fn mace_auto_mod(&self, flip: bool) -> bool {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        static ON: AtomicBool = AtomicBool::new(false);
+        if flip {
+            !ON.fetch_xor(true, Ordering::Relaxed)
+        } else {
+            ON.load(Ordering::Relaxed)
+        }
+    }
+    pub(super) fn mace_auto_tick(&mut self) {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static WAIT: AtomicU32 = AtomicU32::new(0);
+        const AIR_ONLY: bool = true;
+        const GAP_TICKS: u32 = 10;
+        if !self.mace_auto_mod(false) || !self.holds_mace() {
+            return;
+        }
+        let wait = WAIT.load(Ordering::Relaxed);
+        if wait > 0 {
+            WAIT.store(wait - 1, Ordering::Relaxed);
+            return;
+        }
+        let Some(p) = self.player.as_ref() else {
+            return;
+        };
+        if AIR_ONLY && p.ground.on_ground {
+            return;
+        }
+        let Some(eye) = self.eye_position() else {
+            return;
+        };
+        let own = self.remote.as_ref().map_or(-1, |r| r.entity_id);
+        let mut best: Option<(i32, f64)> = None;
+        for m in &self.mobs {
+            if &*m.kind.id != "minecraft:player" || m.id as i32 == own {
+                continue;
+            }
+            let c = m.center();
+            let d = ((c[0] - eye[0]).powi(2) + (c[1] - eye[1]).powi(2) + (c[2] - eye[2]).powi(2))
+                .sqrt()
+                - 0.4;
+            if best.is_none_or(|(_, b)| d < b) {
+                best = Some((m.id as i32, d));
+            }
+        }
+        let Some((id, distance)) = best else {
+            return;
+        };
+        if self.remote_attack_entity(id, distance) {
+            self.remote_swing_packet();
+            WAIT.store(GAP_TICKS - 1, Ordering::Relaxed);
+        }
+        }
         pub(super) fn scaffold_mod(&self, flip: bool) -> bool {
         use std::sync::atomic::{AtomicBool, Ordering};
         static ON: AtomicBool = AtomicBool::new(false);
