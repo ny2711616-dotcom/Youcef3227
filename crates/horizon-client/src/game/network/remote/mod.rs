@@ -8424,7 +8424,7 @@ impl Game<'_> {
     /// vehicle and sprint, or `sendPosition`'s sprint and move. The held slot is not sent here:
     /// `MultiPlayerGameMode.tick` sends it at the start of the next tick (`remote_handle_input`).
     fn remote_send_state(&mut self, input: u8) {
-    self.scaffold_tick();
+    //self.scaffold_tick();
         let Some(p) = self.player.as_ref() else {
             return;
         };
@@ -10058,7 +10058,7 @@ impl Game<'_> {
     }
     /// ChatScreen.handleChatInput fires the client event for chat, not commands.
     pub(super) fn send_chat_from_screen(&mut self, message: &str) {
-                if message.trim() == "/Scaffold3227" {
+                if  false {
             let on = self.scaffold_mod(true);
             self.add_chat_line(
                 horizon_client::text::Text::literal(if on {
@@ -10070,7 +10070,7 @@ impl Game<'_> {
             );
             return;
                 }
-                                            if message.trim() == "/Hunger3227" {
+                                            if  false {
             let flag = &crate::game::spear::SPEAR_NO_HUNGER;
             let on = !flag.load(std::sync::atomic::Ordering::Relaxed);
             flag.store(on, std::sync::atomic::Ordering::Relaxed);
