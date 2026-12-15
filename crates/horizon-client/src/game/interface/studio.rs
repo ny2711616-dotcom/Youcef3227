@@ -72,6 +72,24 @@ impl Game<'_> {
     pub(super) fn studio_up(&self) -> bool {
         self.replay.playing() || self.studio.flying()
     }
+        pub(in crate::game) fn live_freecam_on(&self) -> bool {
+        self.studio.flying()
+    }
+    pub(in crate::game) fn live_freecam_toggle(&mut self) -> bool {
+        if self.studio.freecam.active {
+            self.studio.freecam.deactivate();
+            self.capture(false);
+            return false;
+        }
+        let Some((position, yaw, pitch)) = self.camera_view(1.0) else {
+            return false;
+        };
+        self.studio
+            .freecam
+            .activate(position, yaw, pitch, self.settings.fov.clamp(1.0, 179.0));
+        self.capture(true);
+        true
+    }
 
     /// Opens the Studio script screen (`Screen::Studio`) over the world.
     ///
@@ -670,8 +688,9 @@ impl Game<'_> {
         }
         use winit::keyboard::KeyCode;
         let held = |key| f64::from(u8::from(self.keys.raw(&key)));
-        let forward = held(KeyCode::KeyW) - held(KeyCode::KeyS);
-        let strafe = held(KeyCode::KeyD) - held(KeyCode::KeyA);
+                let stick = self.input_move().unwrap_or([0.0, 0.0]);
+        let forward = held(KeyCode::KeyW) - held(KeyCode::KeyS) + f64::from(stick[1]);
+        let strafe = held(KeyCode::KeyD) - held(KeyCode::KeyA) - f64::from(stick[0]);
         let vertical = held(KeyCode::KeyE) - held(KeyCode::KeyQ) + held(KeyCode::Space);
         let fast = self.keys.raw(&KeyCode::ControlRight);
         self.studio.freecam.update_flight_motion(
