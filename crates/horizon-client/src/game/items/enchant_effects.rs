@@ -1694,7 +1694,7 @@ fn soul_speed_tick(
     };
     (particle, pitch)
 }
-#[cfg(test)
+#[cfg(test)]
 mod tests {
     use crate::game::damage_item_tests::{Rule, with_wear_part};
     use horizon_client::mobs::{Mob, finalize};
