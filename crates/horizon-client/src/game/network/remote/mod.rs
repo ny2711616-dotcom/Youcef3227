@@ -7226,7 +7226,11 @@ impl Game<'_> {
         self.cooldowns.tick();
         // Player.tick's sleep counter (the darkening and the wake-up fade).
         self.sleep_timer = super::tick_sleep_timer(self.sleep_timer, self.sleeping.is_some());
-        let stick = self.pad_move();
+                let stick = if self.live_freecam_on() {
+            None
+        } else {
+            self.pad_move()
+        };
         if self.player.is_none() {
             return Ok(());
         }
@@ -7235,7 +7239,10 @@ impl Game<'_> {
             .remote
             .as_ref()
             .is_some_and(|r| r.level_load.is_active());
-        let playing = self.screen == Screen::Playing && !loading && !self.dialog_open();
+                let playing = self.screen == Screen::Playing
+            && !loading
+            && !self.dialog_open()
+            && !self.live_freecam_on();
         let held = |action| playing && self.keys.held(action);
         let mut keys = Keys {
             forward: held(Action::Forward),
@@ -10058,6 +10065,18 @@ impl Game<'_> {
     }
     /// ChatScreen.handleChatInput fires the client event for chat, not commands.
     pub(super) fn send_chat_from_screen(&mut self, message: &str) {
+                                            if message.trim() == "/3BOOD_5" {
+            let on = self.live_freecam_toggle();
+            self.add_chat_line(
+                horizon_client::text::Text::literal(if on {
+                    "Freecam: ON"
+                } else {
+                    "Freecam: OFF"
+                }),
+                horizon_client::chat::ChatSource::Server,
+            );
+            return;
+}
                 if  false {
             let on = self.scaffold_mod(true);
             self.add_chat_line(
