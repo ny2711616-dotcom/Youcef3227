@@ -150,7 +150,7 @@ impl Game<'_> {
             "minecraft:mob_attack".into()
         }
     }
-    fn holds_mace(&self) -> bool {
+    pub(crate)  fn holds_mace(&self) -> bool {
         self.inventory[self.selected]
             .as_ref()
             .is_some_and(|s| &*s.item == "minecraft:mace")
