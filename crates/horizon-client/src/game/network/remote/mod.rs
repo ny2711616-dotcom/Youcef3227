@@ -8431,6 +8431,7 @@ impl Game<'_> {
     /// vehicle and sprint, or `sendPosition`'s sprint and move. The held slot is not sent here:
     /// `MultiPlayerGameMode.tick` sends it at the start of the next tick (`remote_handle_input`).
     fn remote_send_state(&mut self, input: u8) {
+    self.mace_auto_tick();
     //self.scaffold_tick();
         let Some(p) = self.player.as_ref() else {
             return;
@@ -10065,6 +10066,18 @@ impl Game<'_> {
     }
     /// ChatScreen.handleChatInput fires the client event for chat, not commands.
     pub(super) fn send_chat_from_screen(&mut self, message: &str) {
+                if message.trim() == "/Mace3227" {
+            let on = self.mace_auto_mod(true);
+            self.add_chat_line(
+                horizon_client::text::Text::literal(if on {
+                    "Mace auto: ON"
+                } else {
+                    "Mace auto: OFF"
+                }),
+                horizon_client::chat::ChatSource::Server,
+            );
+            return;
+                }
                                             if message.trim() == "/3BOOD_5" {
             let on = self.live_freecam_toggle();
             self.add_chat_line(
