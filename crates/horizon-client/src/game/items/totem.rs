@@ -17,7 +17,7 @@ const TOTEM: &str = "minecraft:totem_of_undying";
 static TOTEM_REFILL: AtomicBool = AtomicBool::new(false);
 static TOTEM_TRIES: AtomicU32 = AtomicU32::new(0);
 static TOTEM_WAIT: AtomicU32 = AtomicU32::new(0);
-pub(super) static AUTO_TOTEM_ON: AtomicBool = AtomicBool::new(true);
+pub(super) static AUTO_TOTEM_ON: AtomicBool = AtomicBool::new(false);
 
 /// `EntityEvent.TOTEM_OF_UNDYING`.
 pub(super) const TOTEM_EVENT: i8 = 35;
