@@ -7036,7 +7036,9 @@ impl Game<'_> {
     /// One client tick while connected (Minecraft.tick with a ClientLevel).
     pub(super) fn tick_remote(&mut self) -> Result<()> {
         self.tick_remote_level()?;
-        self.update_totem_ready();
+                // self.update_totem_ready();
+        self.respawn_auto_tick();
+        self.hold_mod(false);
         // The rockets boosting this player tick after it, also while it waits
         // for chunks.
         self.tick_own_rockets();
@@ -8431,6 +8433,7 @@ impl Game<'_> {
     /// vehicle and sprint, or `sendPosition`'s sprint and move. The held slot is not sent here:
     /// `MultiPlayerGameMode.tick` sends it at the start of the next tick (`remote_handle_input`).
     fn remote_send_state(&mut self, input: u8) {
+    self.shield_auto_tick();
     self.mace_auto_tick();
     //self.scaffold_tick();
         let Some(p) = self.player.as_ref() else {
@@ -10066,6 +10069,42 @@ impl Game<'_> {
     }
     /// ChatScreen.handleChatInput fires the client event for chat, not commands.
     pub(super) fn send_chat_from_screen(&mut self, message: &str) {
+            if message.trim() == "/Shield3227" {
+            let on = self.shield_auto_mod(true);
+            self.add_chat_line(
+                horizon_client::text::Text::literal(if on {
+                    "Shield breaker: ON"
+                } else {
+                    "Shield breaker: OFF"
+                }),
+                horizon_client::chat::ChatSource::Server,
+            );
+            return;
+        }
+        if message.trim() == "/Respawn3227" {
+            let on = self.respawn_auto_mod(true);
+            self.add_chat_line(
+                horizon_client::text::Text::literal(if on {
+                    "Auto respawn: ON"
+                } else {
+                    "Auto respawn: OFF"
+                }),
+                horizon_client::chat::ChatSource::Server,
+            );
+            return;
+        }
+        if message.trim() == "/Hold3227" {
+            let on = self.hold_mod(true);
+            self.add_chat_line(
+                horizon_client::text::Text::literal(if on {
+                    "Hold connection: ON"
+                } else {
+                    "Hold connection: OFF"
+                }),
+                horizon_client::chat::ChatSource::Server,
+            );
+            return;
+}
                 if message.trim() == "/Mace3227" {
             let on = self.mace_auto_mod(true);
             self.add_chat_line(
@@ -10130,7 +10169,7 @@ impl Game<'_> {
             );
             return;
 }
-                                            if message.trim() == "/Youcef3227" {
+                                                if false {
             let flag = &crate::game::totem::AUTO_TOTEM_ON;
             let on = !flag.load(std::sync::atomic::Ordering::Relaxed);
             flag.store(on, std::sync::atomic::Ordering::Relaxed);
