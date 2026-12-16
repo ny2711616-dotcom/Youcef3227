@@ -50,7 +50,7 @@ impl Game<'_> {
             ON.load(Ordering::Relaxed)
         }
     }
-    pub(super) fn mace_auto_tick(&mut self) {
+        fn mace_auto_tick_old(&mut self) {
         use std::sync::atomic::{AtomicU32, Ordering};
         static WAIT: AtomicU32 = AtomicU32::new(0);
         const AIR_ONLY: bool = true;
@@ -103,6 +103,106 @@ impl Game<'_> {
             ON.load(Ordering::Relaxed)
         }
     }
+    pub(super) fn mace_auto_tick(&mut self) {
+        use horizon_core::geometry::Vec3;
+        use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+        static WAIT: AtomicU32 = AtomicU32::new(0);
+        static SEED: AtomicU32 = AtomicU32::new(12345);
+        static SEEN: AtomicBool = AtomicBool::new(false);
+        const AIR_ONLY: bool = true;
+        const REACH: f64 = 2.9;
+        const AIM_RANGE: f64 = 3.6;
+        const TURN_STEP: f32 = 18.0;
+        fn rnd() -> u32 {
+            let s = SEED
+                .load(std::sync::atomic::Ordering::Relaxed)
+                .wrapping_mul(1103515245)
+                .wrapping_add(12345);
+            SEED.store(s, std::sync::atomic::Ordering::Relaxed);
+            s >> 16
+        }
+        if !self.mace_auto_mod(false) || !self.holds_mace() {
+            SEEN.store(false, Ordering::Relaxed);
+            return;
+        }
+        let wait = WAIT.load(Ordering::Relaxed);
+        if wait > 0 {
+            WAIT.store(wait - 1, Ordering::Relaxed);
+            return;
+        }
+        let Some(p) = self.player.as_ref() else {
+            return;
+        };
+        if AIR_ONLY && p.ground.on_ground {
+            return;
+        }
+        let Some(eye) = self.eye_position() else {
+            return;
+        };
+        let own = self.remote.as_ref().map_or(-1, |r| r.entity_id);
+        let mut near: Option<([f64; 3], f64)> = None;
+        for m in &self.mobs {
+            if &*m.kind.id != "minecraft:player" || m.id as i32 == own {
+                continue;
+            }
+            let c = m.center();
+            let d = ((c[0] - eye[0]).powi(2) + (c[1] - eye[1]).powi(2) + (c[2] - eye[2]).powi(2))
+                .sqrt();
+            if d <= AIM_RANGE && near.is_none_or(|(_, b)| d < b) {
+                near = Some((c, d));
+            }
+        }
+        let Some((c, _)) = near else {
+            SEEN.store(false, Ordering::Relaxed);
+            return;
+        };
+        if !SEEN.swap(true, Ordering::Relaxed) {
+            WAIT.store(3 + rnd() % 5, Ordering::Relaxed);
+            return;
+        }
+        let (dx, dy, dz) = (c[0] - eye[0], c[1] - eye[1], c[2] - eye[2]);
+        let want_yaw = (-dx).atan2(dz).to_degrees() as f32;
+        let want_pitch = (-dy.atan2((dx * dx + dz * dz).sqrt())).to_degrees() as f32;
+        let mut dyaw = (want_yaw - self.yaw) % 360.0;
+        if dyaw > 180.0 {
+            dyaw -= 360.0;
+        } else if dyaw < -180.0 {
+            dyaw += 360.0;
+        }
+        self.yaw += dyaw.clamp(-TURN_STEP, TURN_STEP);
+        self.pitch =
+            (self.pitch + (want_pitch - self.pitch).clamp(-TURN_STEP, TURN_STEP)).clamp(-90.0, 90.0);
+        let (yaw, pitch) = self.interaction_rotation();
+        let start = Vec3::new(eye[0], eye[1], eye[2]);
+        let end = start.add_vector(Vec3::direction_from_rotation(pitch, yaw).scale(REACH));
+        let pad = Vec3::new(0.1, 0.1, 0.1);
+        let mut best: Option<(i32, f64)> = None;
+        for m in &self.mobs {
+            if &*m.kind.id != "minecraft:player" || m.id as i32 == own {
+                continue;
+            }
+            let Some(hit) = m.hitbox().inflate(pad).clip(start, end) else {
+                continue;
+            };
+            let d = start.vector_to(hit).length();
+            if best.is_none_or(|(_, b)| d < b) {
+                best = Some((m.id as i32, d));
+            }
+        }
+        let Some((id, distance)) = best else {
+            return;
+        };
+        if self.remote_attack_entity(id, distance) {
+            self.remote_swing_packet();
+            let r = rnd();
+            let gap = if r % 100 < 8 {
+                18 + (r >> 8) % 12
+            } else {
+                7 + (r >> 4) % 8
+            };
+            WAIT.store(gap, Ordering::Relaxed);
+        }
+}
     pub(super) fn scaffold_tick(&mut self) {
         use std::sync::atomic::{AtomicU32, Ordering};
         static TICKS: AtomicU32 = AtomicU32::new(0);
