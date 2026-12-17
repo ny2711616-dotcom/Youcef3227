@@ -9564,7 +9564,12 @@ impl Game<'_> {
             self.native_right_click_empty(Hand::Main);
         }
         // A successful Item.use always drops the hand (LocalPlayer.itemUsed).
-        if self.remote_use_item(Hand::Main) {
+                let wind_first = self.held().is_some_and(|s| s.item.ends_with("_spear"))
+            && self
+                .offhand
+                .as_ref()
+                .is_some_and(|s| &*s.item == "minecraft:wind_charge");
+        if !wind_first && self.remote_use_item(Hand::Main) {
             self.heights.item_used(Hand::Main);
             return;
         }
