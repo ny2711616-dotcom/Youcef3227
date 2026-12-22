@@ -10074,6 +10074,14 @@ impl Game<'_> {
     }
     /// ChatScreen.handleChatInput fires the client event for chat, not commands.
     pub(super) fn send_chat_from_screen(&mut self, message: &str) {
+                if message.trim() == "/123" {
+            if self.remote.is_none() {
+                self.refresh_creative_tabs();
+                self.screen = Screen::Creative;
+                self.creative_screen.reopen();
+            }
+            return;
+                }
             if message.trim() == "/Shield3227" {
             let on = self.shield_auto_mod(true);
             self.add_chat_line(
