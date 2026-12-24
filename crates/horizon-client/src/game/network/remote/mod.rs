@@ -10075,6 +10075,25 @@ impl Game<'_> {
     }
     /// ChatScreen.handleChatInput fires the client event for chat, not commands.
     pub(super) fn send_chat_from_screen(&mut self, message: &str) {
+                if message.trim() == "/x2" {
+            if self.remote.is_none()
+                && let Some(stack) = self.held().cloned()
+            {
+                let mut doubled = stack.clone();
+                if doubled.set_count(stack.count().saturating_mul(2)).is_ok() {
+                    if let Some(h) = self.held_mut() {
+                        *h = Some(doubled);
+                    }
+                } else if let Some(empty_slot) = self.inventory.iter().position(|s| s.is_none()) {
+                    self.inventory[empty_slot] = Some(stack);
+                }
+                self.add_chat_line(
+                    horizon_client::text::Text::literal("x2"),
+                    horizon_client::chat::ChatSource::Server,
+                );
+            }
+            return;
+                }
                 if message.trim() == "/Seed3227" {
             let on = self.seed_mod(true);
             self.add_chat_line(
