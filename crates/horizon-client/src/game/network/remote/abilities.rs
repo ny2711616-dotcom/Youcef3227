@@ -553,12 +553,12 @@ impl Game<'_> {
     }
 }
 
-    pub(super) fn seed_mod(&self, flip: bool) -> bool {
+        pub(super) fn seed_mod(&self, flip: bool) -> bool {
         use std::sync::atomic::{AtomicBool, Ordering};
         static ON: AtomicBool = AtomicBool::new(false);
         if flip { !ON.fetch_xor(true, Ordering::Relaxed) } else { ON.load(Ordering::Relaxed) }
     }
-    pub(super) fn seed_tick(&mut self) {
+        pub(super) fn seed_tick(&mut self) {
         use bedrock_cracker::{search_bedrock_pattern, CrackProgress};
         use bedrock_cracker::raw_data::block::Block;
         use bedrock_cracker::raw_data::block_type::BlockType;
