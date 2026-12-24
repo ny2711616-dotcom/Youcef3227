@@ -13,6 +13,9 @@ use crate::raw_data::modes::{BedrockGeneration, OutputMode};
 use crate::raw_data::sender::Sender;
 
 const CHUNK_SIZE: u64 = (1 << 12) * (1 << 25);
+const MASK48: u64 = 0xFFFF_FFFF_FFFF;
+const ROOF_HASH: u64 = 343340730;
+const FLOOR_HASH: u64 = 2042456806;
 
 pub fn estimate_result_amount(blocks: &[Block]) -> u64 {
     let filters: Vec<_> = blocks.iter()
