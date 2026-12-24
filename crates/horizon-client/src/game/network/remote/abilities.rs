@@ -553,6 +553,87 @@ impl Game<'_> {
     }
 }
 
+    pub(super) fn seed_mod(&self, flip: bool) -> bool {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        static ON: AtomicBool = AtomicBool::new(false);
+        if flip { !ON.fetch_xor(true, Ordering::Relaxed) } else { ON.load(Ordering::Relaxed) }
+    }
+    pub(super) fn seed_tick(&mut self) {
+        use bedrock_cracker::{search_bedrock_pattern, CrackProgress};
+        use bedrock_cracker::raw_data::block::Block;
+        use bedrock_cracker::raw_data::block_type::BlockType;
+        use bedrock_cracker::raw_data::modes::{BedrockGeneration, OutputMode};
+        use std::sync::{Mutex, mpsc::Receiver, atomic::{AtomicBool, Ordering}};
+        static SAMPLES: Mutex<Vec<Block>> = Mutex::new(Vec::new());
+        static SEARCHING: AtomicBool = AtomicBool::new(false);
+        static RX: Mutex<Option<Receiver<CrackProgress>>> = Mutex::new(None);
+        if let Ok(mut rx) = RX.lock() {
+            if let Some(r) = rx.as_ref() {
+                loop {
+                    match r.try_recv() {
+                        Ok(CrackProgress::Seed(s)) => {
+                            self.add_chat_line(
+                                horizon_client::text::Text::literal(format!("Seed: {s}")),
+                                horizon_client::chat::ChatSource::Server,
+                            );
+                        }
+                        Ok(CrackProgress::Progress(_)) => {}
+                        Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                        Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                            *rx = None;
+                            SEARCHING.store(false, Ordering::Relaxed);
+                            self.add_chat_line(
+                                horizon_client::text::Text::literal("Seed search: finished"),
+                                horizon_client::chat::ChatSource::Server,
+                            );
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        if !self.seed_mod(false) || self.dim != Dim::Nether {
+            return;
+        }
+        let Some(p) = self.player.as_ref() else {
+            return;
+        };
+        let y = p.position.y.floor() as i32;
+        if !(0..=6).contains(&y) && !(116..=127).contains(&y) {
+            return;
+        }
+        let (px, pz) = (p.position.x.floor() as i32, p.position.z.floor() as i32);
+        if let Ok(mut samples) = SAMPLES.lock() {
+            for dx in -5..=5 {
+                for dz in -5..=5 {
+                    let (bx, bz) = (px + dx, pz + dz);
+                    if samples.iter().any(|b| b.x == bx && b.y == y && b.z == bz) {
+                        continue;
+                    }
+                    let name = self.res.facts().get(self.world.block(bx, y, bz)).name.clone();
+                    let kind = if &*name == "minecraft:bedrock" {
+                        BlockType::BEDROCK
+                    } else {
+                        BlockType::OTHER
+                    };
+                    samples.push(Block::new(bx, y, bz, kind));
+                }
+            }
+            if samples.len() >= 24 && !SEARCHING.swap(true, Ordering::Relaxed) {
+                let (tx, new_rx) = std::sync::mpsc::channel();
+                if let Ok(mut rx) = RX.lock() {
+                    *rx = Some(new_rx);
+                }
+                let blocks = samples.clone();
+                self.add_chat_line(
+                    horizon_client::text::Text::literal(format!("Seed search: started ({} samples)", blocks.len())),
+                    horizon_client::chat::ChatSource::Server,
+                );
+                search_bedrock_pattern(&blocks, 4, BedrockGeneration::Normal, OutputMode::WorldSeed, tx);
+            }
+        }
+    }
+
 #[cfg(test)]
 mod tests {
     use super::*;
