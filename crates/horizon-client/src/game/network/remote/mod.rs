@@ -10089,9 +10089,12 @@ impl Game<'_> {
                 && let Some(stack) = self.held().cloned()
             {
                 let mut doubled = stack.clone();
-                if doubled.set_count(stack.count().saturating_mul(2)).is_ok() {
+                                let max_stack = self.items().get(&stack.item).map_or(64, |i| i.max_stack);
+                let new_count = stack.count.saturating_mul(2);
+                if new_count <= max_stack {
+                    doubled.count = new_count;
                     if let Some(h) = self.held_mut() {
-                        *h = Some(doubled);
+                    *h = doubled;
                     }
                 } else if let Some(empty_slot) = self.inventory.iter().position(|s| s.is_none()) {
                     self.inventory[empty_slot] = Some(stack);
