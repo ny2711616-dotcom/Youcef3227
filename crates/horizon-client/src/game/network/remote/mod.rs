@@ -10085,7 +10085,7 @@ impl Game<'_> {
             return;
         }
                 if message.trim() == "/x2" {
-            if self.remote.is_none()
+                        if self.integrated.is_some()
                 && let Some(stack) = self.held().cloned()
             {
                 let mut doubled = stack.clone();
@@ -10115,7 +10115,7 @@ impl Game<'_> {
             return;
                 }
                 if message.trim() == "/123" {
-            if self.remote.is_none() {
+                        if self.integrated.is_some() {
                 self.refresh_creative_tabs();
                 self.screen = Screen::Creative;
                 self.creative_screen.reopen();
