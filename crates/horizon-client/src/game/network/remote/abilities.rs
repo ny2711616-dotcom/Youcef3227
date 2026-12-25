@@ -551,7 +551,7 @@ impl Game<'_> {
             flags: 0,
         }));
     }
-}
+
 
         pub(super) fn seed_mod(&self, flip: bool) -> bool {
         use std::sync::atomic::{AtomicBool, Ordering};
