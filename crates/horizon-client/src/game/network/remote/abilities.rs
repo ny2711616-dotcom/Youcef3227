@@ -713,6 +713,7 @@ impl Game<'_> {
         }
         WAIT.store(1, Ordering::Relaxed);
     }
+}
 
 #[cfg(test)]
 mod tests {
