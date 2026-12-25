@@ -666,6 +666,7 @@ impl Game<'_> {
         };
         if PHASE.load(Ordering::Relaxed) == 0 {
             let _ = self.select_hotbar_slot(spear_slot as u8);
+                        self.remote_swing_packet();
             if let Some(eye) = self.eye_position() {
                 let own = self.remote.as_ref().map_or(-1, |r| r.entity_id);
                 let mut near: Option<([f64; 3], f64)> = None;
