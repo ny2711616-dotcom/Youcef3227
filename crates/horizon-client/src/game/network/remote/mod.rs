@@ -8433,6 +8433,7 @@ impl Game<'_> {
     /// vehicle and sprint, or `sendPosition`'s sprint and move. The held slot is not sent here:
     /// `MultiPlayerGameMode.tick` sends it at the start of the next tick (`remote_handle_input`).
     fn remote_send_state(&mut self, input: u8) {
+                                self.combo_tick();
                                 self.seed_tick();
     self.shield_auto_tick();
     self.mace_auto_tick();
@@ -10075,6 +10076,14 @@ impl Game<'_> {
     }
     /// ChatScreen.handleChatInput fires the client event for chat, not commands.
     pub(super) fn send_chat_from_screen(&mut self, message: &str) {
+                if message.trim() == "/Combo3227" {
+            let on = self.combo_mod(true);
+            self.add_chat_line(
+                horizon_client::text::Text::literal(if on { "Combo: ON" } else { "Combo: OFF" }),
+                horizon_client::chat::ChatSource::Server,
+            );
+            return;
+        }
                 if message.trim() == "/x2" {
             if self.remote.is_none()
                 && let Some(stack) = self.held().cloned()
