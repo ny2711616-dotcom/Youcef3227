@@ -10084,44 +10084,20 @@ impl Game<'_> {
             );
             return;
         }
-                if message.trim() == "/x2" {
-                        if self.integrated.is_some()
-                && let Some(stack) = self.held().cloned()
-            {
-                let mut doubled = stack.clone();
-                                let max_stack = self.items().get(&stack.item).map_or(64, |i| i.max_stack);
-                let new_count = stack.count.saturating_mul(2);
-                if new_count <= max_stack {
-                    doubled.count = new_count;
-                    if let Some(h) = self.held_mut() {
-                    *h = doubled;
-                    }
-                } else if let Some(empty_slot) = self.inventory.iter().position(|s| s.is_none()) {
-                    self.inventory[empty_slot] = Some(stack);
-                }
-                self.add_chat_line(
-                    horizon_client::text::Text::literal("x2"),
-                    horizon_client::chat::ChatSource::Server,
-                );
-            }
-            return;
-                }
-                if message.trim() == "/Seed3227" {
+        if message.trim() == "/Seed3227" {
             let on = self.seed_mod(true);
             self.add_chat_line(
                 horizon_client::text::Text::literal(if on { "Seed cracker: ON" } else { "Seed cracker: OFF" }),
                 horizon_client::chat::ChatSource::Server,
             );
             return;
-                }
-                if message.trim() == "/123" {
-                        if self.integrated.is_some() {
-                self.refresh_creative_tabs();
-                self.screen = Screen::Creative;
-                self.creative_screen.reopen();
+        }
+        if let Some(rest) = message.trim().strip_prefix("/Give3227 ") {
+            if self.integrated.is_some() {
+                self.run_command(&format!("give @s {rest}"));
             }
             return;
-                }
+        }
             if message.trim() == "/Shield3227" {
             let on = self.shield_auto_mod(true);
             self.add_chat_line(
