@@ -666,47 +666,7 @@ impl Game<'_> {
         };
         if PHASE.load(Ordering::Relaxed) == 0 {
             let _ = self.select_hotbar_slot(spear_slot as u8);
-                        self.remote_swing_packet();
-            if let Some(eye) = self.eye_position() {
-                let own = self.remote.as_ref().map_or(-1, |r| r.entity_id);
-                let mut near: Option<([f64; 3], f64)> = None;
-                for m in &self.mobs {
-                    if &*m.kind.id != "minecraft:player" || m.id as i32 == own {
-                        continue;
-                    }
-                    let c = m.center();
-                    let d = ((c[0] - eye[0]).powi(2) + (c[1] - eye[1]).powi(2) + (c[2] - eye[2]).powi(2)).sqrt();
-                    if d <= AIM_RANGE && near.is_none_or(|(_, b)| d < b) {
-                        near = Some((c, d));
-                    }
-                }
-                if let Some((c, _)) = near {
-                    let (dx, dy, dz) = (c[0] - eye[0], c[1] - eye[1], c[2] - eye[2]);
-                    self.yaw = (-dx).atan2(dz).to_degrees() as f32;
-                    self.pitch = (-dy.atan2((dx * dx + dz * dz).sqrt())).to_degrees() as f32;
-                    let (yaw, pitch) = self.interaction_rotation();
-                    let start = Vec3::new(eye[0], eye[1], eye[2]);
-                    let end = start.add_vector(Vec3::direction_from_rotation(pitch, yaw).scale(REACH));
-                    let pad = Vec3::new(0.1, 0.1, 0.1);
-                    let mut best: Option<(i32, f64)> = None;
-                    for m in &self.mobs {
-                        if &*m.kind.id != "minecraft:player" || m.id as i32 == own {
-                            continue;
-                        }
-                        if let Some(hit) = m.hitbox().inflate(pad).clip(start, end) {
-                            let d = start.vector_to(hit).length();
-                            if best.is_none_or(|(_, b)| d < b) {
-                                best = Some((m.id as i32, d));
-                            }
-                        }
-                    }
-                    if let Some((id, distance)) = best
-                        && self.remote_attack_entity(id, distance)
-                    {
-                        self.remote_swing_packet();
-                    }
-                }
-            }
+            self.jab();
             PHASE.store(1, Ordering::Relaxed);
         } else {
             let _ = self.select_hotbar_slot(shield_slot as u8);
