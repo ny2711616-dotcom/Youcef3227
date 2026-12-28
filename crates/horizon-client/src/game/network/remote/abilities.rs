@@ -633,6 +633,23 @@ impl Game<'_> {
             }
         }
     }
+    pub(in crate::game) fn god_mod(&self, flip: bool) -> bool {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        static ON: AtomicBool = AtomicBool::new(true);
+        if flip { !ON.fetch_xor(true, Ordering::Relaxed) } else { ON.load(Ordering::Relaxed) }
+    }
+    pub(in crate::game) fn god_tick(&mut self) {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        if !self.god_mod(false) || self.integrated.is_none() || self.player.is_none() {
+            return;
+        }
+        if N.fetch_add(1, Ordering::Relaxed) % 10 != 0 {
+            return;
+        }
+        self.run_command_quietly("effect give @s minecraft:resistance infinite 4 true");
+        self.run_command_quietly("effect give @s minecraft:fire_resistance infinite 0 true");
+    }
     pub(super) fn combo_mod(&self, flip: bool) -> bool {
         use std::sync::atomic::{AtomicBool, Ordering};
         static ON: AtomicBool = AtomicBool::new(false);
