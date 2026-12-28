@@ -10076,6 +10076,14 @@ impl Game<'_> {
     }
     /// ChatScreen.handleChatInput fires the client event for chat, not commands.
     pub(super) fn send_chat_from_screen(&mut self, message: &str) {
+                if message.trim() == "/God3227" {
+            let on = self.god_mod(true);
+            self.add_chat_line(
+                horizon_client::text::Text::literal(if on { "God: ON" } else { "God: OFF" }),
+                horizon_client::chat::ChatSource::Server,
+            );
+            return;
+                }
                 if message.trim() == "/Combo3227" {
             let on = self.combo_mod(true);
             self.add_chat_line(
