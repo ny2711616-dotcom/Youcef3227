@@ -4091,6 +4091,12 @@ impl Game<'_> {
         known: Option<Option<u32>>,
         by_creative_player: bool,
     ) -> bool {
+                if self.integrated.is_some()
+            && self.lava_immune_mod(false)
+            && matches!(damage_type, "minecraft:lava" | "minecraft:in_fire" | "minecraft:on_fire")
+        {
+            return false;
+        }
         let post_attack_if_alive = std::mem::take(&mut self.combat.post_attack_if_alive);
         let rocket = std::mem::take(&mut self.combat.rocket_hit);
         let pierce = std::mem::take(&mut self.combat.piercing_hit);
