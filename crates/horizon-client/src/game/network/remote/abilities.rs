@@ -639,16 +639,35 @@ impl Game<'_> {
         if flip { !ON.fetch_xor(true, Ordering::Relaxed) } else { ON.load(Ordering::Relaxed) }
     }
     pub(in crate::game) fn god_tick(&mut self) {
-        use std::sync::atomic::{AtomicU32, Ordering};
+        use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
         static N: AtomicU32 = AtomicU32::new(0);
-        if !self.god_mod(false) || self.integrated.is_none() || self.player.is_none() {
+        static WAS_ON: AtomicBool = AtomicBool::new(false);
+        let on = self.god_mod(false);
+        let Some(server) = self.integrated.as_ref() else {
+            return;
+        };
+        if !on {
+            if WAS_ON.swap(false, Ordering::Relaxed) {
+                server.execute(|g| {
+                    let keep = g.creative || g.spectator();
+                    if let Some(p) = g.player.as_mut() {
+                        p.invulnerable = keep;
+                        p.health.permanently_invulnerable = false;
+                    }
+                });
+            }
             return;
         }
-        if N.fetch_add(1, Ordering::Relaxed) % 10 != 0 {
+        WAS_ON.store(true, Ordering::Relaxed);
+        if N.fetch_add(1, Ordering::Relaxed) % 4 != 0 {
             return;
         }
-        self.run_command_quietly("effect give @s minecraft:resistance infinite 4 true");
-        self.run_command_quietly("effect give @s minecraft:fire_resistance infinite 0 true");
+        server.execute(|g| {
+            if let Some(p) = g.player.as_mut() {
+                p.invulnerable = true;
+                p.health.permanently_invulnerable = true;
+            }
+        });
     }
     pub(super) fn combo_mod(&self, flip: bool) -> bool {
         use std::sync::atomic::{AtomicBool, Ordering};
