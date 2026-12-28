@@ -408,6 +408,11 @@ enum OrbOrder {
 }
 
 impl Game<'_> {
+        pub(super) fn lava_immune_mod(&self, flip: bool) -> bool {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        static ON: AtomicBool = AtomicBool::new(true);
+        if flip { !ON.fetch_xor(true, Ordering::Relaxed) } else { ON.load(Ordering::Relaxed) }
+        }
     /// The game's own player's uuid and entity id — the identity behind
     /// [`Self::player_view`], so a tick that lends no guest's view names its
     /// player (#1077). None where the view stands for nobody: no player of
