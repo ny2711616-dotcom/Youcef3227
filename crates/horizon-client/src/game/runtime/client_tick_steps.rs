@@ -24,6 +24,7 @@ impl Game<'_> {
                 {
                     self.tick_script_step(event_loop);
                 }
+                                self.god_tick();
                 horizon_client::spans::time("tick", || self.tick())?;
                 // Cave mood (a shader pack's playerMood) samples on a random
                 // seeded from the clock: under `HORIZON_STILL` it waits for the
